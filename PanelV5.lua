@@ -14,7 +14,8 @@ local ALLOWED = {
     [3027495927] = true,
     [352395] = true,
 	[11562911574] = true, -- друг 2
-	[11899925754] = true
+	[11899925754] = true,
+	[635341031] = true
 }
 
 if not ALLOWED[Players.LocalPlayer.UserId] then
