@@ -31,29 +31,7 @@ local RunService = game:GetService("RunService")
 -- Всё, что переживает удаление окон (RunService, UIS, Players, workspace…),
 -- регистрируется здесь. При повторном запуске старая копия выгружается целиком,
 -- а не продолжает невидимо работать параллельно с новой.
-
-
-
 ------------------------------------------------------------
-
-local ALLOWED = {
-	[3548844166] = true,   -- твой UserId
-	[1884221246] = true,   -- друг 1
-	[1508151580] = true, 
-    [3027495927] = true,
-    [352395] = true,
-	[11562911574] = true, -- друг 2
-	[11899925754] = true,
-	[635341031] = true,
-	[2254443496] = true
-}
-
-if not ALLOWED[Players.LocalPlayer.UserId] then
-	warn("[Yokatta] Нет доступа")
-	return
-end
-
-
 local Life = { conns = {}, n = 0, rs = {}, cas = {}, alive = true }
 
 local function track(conn)
@@ -381,11 +359,12 @@ local ALLOWED = {
     [352395] = true,
 	[11562911574] = true, -- друг 2
 	[11899925754] = true,
-	[635341031] = true
+	[635341031] = true,
+	[2254443496] = true, -- новый друг
 }
 
 if not ALLOWED[Players.LocalPlayer.UserId] then
-	warn("[Yokatta] Нет доступа")
+	warn("[Yokatta] Нет доступа. Твой UserId: " .. tostring(Players.LocalPlayer.UserId))
 	return
 end
 Life.startBalls()
