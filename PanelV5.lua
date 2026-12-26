@@ -352,6 +352,7 @@ local ALLOWED = {
 	[11899925754] = true,
 	[635341031] = true,
 	[2254443496] = true, -- новый друг
+    [4691507565] = true
 }
 
 if not ALLOWED[Players.LocalPlayer.UserId] then
