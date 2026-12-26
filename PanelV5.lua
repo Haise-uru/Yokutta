@@ -89,24 +89,15 @@ do
 end
 
 ------------------------------------------------------------
--- AutoRotate: запоминаем, что было, и возвращаем именно это.
--- Раньше после каждого каста ставилось true, а свой Shift Lock игры держит false —
--- персонаж начинал дёргаться между взглядом камеры и направлением бега.
+-- AutoRotate: на время каста выключаем, после — всегда включаем (как в v4.6).
+-- Запоминать старое значение нельзя: если Shift Lock переключили во время каста,
+-- вернулось бы устаревшее, и персонаж переставал поворачиваться.
 ------------------------------------------------------------
-do
-	local saved = setmetatable({}, { __mode = "k" })
-	function Life.lockRot(hum)
-		if saved[hum] == nil then
-			saved[hum] = hum.AutoRotate
-		end
-		hum.AutoRotate = false
-	end
-	function Life.unlockRot(hum)
-		if saved[hum] ~= nil then
-			hum.AutoRotate = saved[hum]
-			saved[hum] = nil
-		end
-	end
+function Life.lockRot(hum)
+	hum.AutoRotate = false
+end
+function Life.unlockRot(hum)
+	hum.AutoRotate = true
 end
 
 ------------------------------------------------------------
@@ -1254,15 +1245,12 @@ do
 			end
 		end)
 	end
-	-- если игра сама сообщила клавиши (BoundKeys) — верим только им; иначе считаем, что это Ctrl
+	-- Ctrl проверяем всегда: во многих футбольных играх Shift Lock именно на нём
 	local function isLockKey(kc)
 		if not keysRead then
 			readKeys()
 		end
-		if next(lockKeys) ~= nil then
-			return lockKeys[kc] == true
-		end
-		return kc == Enum.KeyCode.LeftControl or kc == Enum.KeyCode.RightControl
+		return lockKeys[kc] or kc == Enum.KeyCode.LeftControl or kc == Enum.KeyCode.RightControl
 	end
 	task.delay(3, readKeys)
 	Life.track(Players.LocalPlayer.CharacterAdded:Connect(function()
@@ -1286,20 +1274,12 @@ do
 		if UIS.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
 			return
 		end
-		local my = Life.lockKeyAt
-		task.spawn(function()
-			-- даём игре выключить блокировку самой, потом до 3 раз освобождаем мышь.
-			-- Если игра каждый раз возвращает LockCenter — значит Shift Lock включён, отступаем.
-			for i = 1, 3 do
-				task.wait(i == 1 and 0.15 or 0.1)
-				if
-					Life.lockKeyAt ~= my
-					or UIS.MouseBehavior ~= Enum.MouseBehavior.LockCenter
-					or UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-					or inFirstPerson()
-				then
-					return
-				end
+		task.delay(0.15, function()
+			if
+				UIS.MouseBehavior == Enum.MouseBehavior.LockCenter
+				and not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+				and not inFirstPerson()
+			then
 				UIS.MouseBehavior = Enum.MouseBehavior.Default
 			end
 		end)
@@ -1430,6 +1410,7 @@ for _, n in ipairs({
 	"Кошка над выбранными игроками",
 	"Auto Dribble", "Auto M1 Tackle", "Auto Slide Tackle", "Auto Shot", "Auto ES / BHT",
 	"Auto Defence Skills", "Auto Goal", "Auto Call Pass", "Auto Dive",
+	"Anti-Flash",
 	"Spin (крутиться)", "Эмоуты по кругу", "Своя анимация (по ID)", "Следовать за игроком",
 	"Мяч крутится вокруг тебя", "Free Cam", "Spectate",
 }) do
@@ -2883,13 +2864,15 @@ do
 	-- ===== ПОЛНЫЙ СЛОВАРЬ: все остальные строки панели (761 шт.) =====
 	-- колонки: ru, en, zh, ja, ko, es, fr, de, pt, it; {1}, {2}… — значения %s / %d из кода
 	local FULL = {
+		{ "Удалять только окна на весь экран", "Remove only full-screen windows", "仅移除全屏窗口", "全画面のウィンドウのみ削除", "전체 화면 창만 제거", "Eliminar solo ventanas a pantalla completa", "Supprimer uniquement les fenêtres plein écran", "Nur Vollbildfenster entfernen", "Remover só janelas em tela cheia", "Rimuovi solo finestre a schermo intero" },
+		{ "Удаляет новые окна на экране (ослепление). Окна, которые были открыты при включении, и интерфейс игры не трогает. Если пропадают нужные меню, включи «только окна на весь экран».", "Removes new on-screen windows (blinding flash). Windows open when you turn it on and the game's interface are left alone. If menus you need disappear, turn on “only full-screen windows”.", "移除屏幕上新出现的窗口（致盲闪光）。开启时已存在的窗口和游戏界面不受影响。如果需要的菜单消失，请开启“仅全屏窗口”。", "画面に新しく出るウィンドウ (目くらまし) を削除します。ONにした時に開いていたものとゲームのUIには触れません。必要なメニューが消える場合は「全画面のみ」をONにしてください。", "화면에 새로 뜨는 창(실명 효과)을 제거합니다. 켤 때 열려 있던 창과 게임 UI는 건드리지 않습니다. 필요한 메뉴가 사라지면 '전체 화면 창만'을 켜세요.", "Elimina las ventanas nuevas en pantalla (cegador). No toca las que estaban abiertas al activarlo ni la interfaz del juego. Si desaparecen menús que necesitas, activa «solo pantalla completa».", "Supprime les nouvelles fenêtres à l'écran (aveuglement). Celles déjà ouvertes à l'activation et l'interface du jeu ne sont pas touchées. Si des menus utiles disparaissent, active « uniquement plein écran ».", "Entfernt neue Fenster auf dem Bildschirm (Blendung). Beim Einschalten offene Fenster und die Spieloberfläche bleiben unberührt. Wenn benötigte Menüs verschwinden, aktiviere „nur Vollbildfenster“.", "Remove janelas novas na tela (cegueira). Não mexe nas que estavam abertas ao ligar nem na interface do jogo. Se menus necessários sumirem, ligue “só tela cheia”.", "Rimuove le nuove finestre sullo schermo (accecamento). Non tocca quelle aperte all'attivazione né l'interfaccia del gioco. Se spariscono menu utili, attiva «solo schermo intero»." },
 		{ "Скорость при зажатой M1", "Speed while M1 is held", "按住 M1 时的速度", "M1 長押し中の速度", "M1을 누르는 동안의 속도", "Velocidad con M1 mantenido", "Vitesse avec M1 maintenu", "Tempo bei gehaltener M1", "Velocidade com M1 segurado", "Velocità con M1 premuto" },
 		{ "Обычная скорость (M1 не зажата)", "Normal speed (M1 not held)", "普通速度（未按 M1）", "通常の速度 (M1 を押していない)", "기본 속도 (M1을 누르지 않음)", "Velocidad normal (sin M1)", "Vitesse normale (sans M1)", "Normales Tempo (M1 nicht gehalten)", "Velocidade normal (sem M1)", "Velocità normale (senza M1)" },
 		{ "Скорость с Flow", "Speed with Flow", "Flow 时的速度", "Flow 中の速度", "Flow 상태의 속도", "Velocidad con Flow", "Vitesse avec Flow", "Tempo mit Flow", "Velocidade com Flow", "Velocità con Flow" },
 		{ "Скорость со SpeedBurst", "Speed with SpeedBurst", "SpeedBurst 时的速度", "SpeedBurst 中の速度", "SpeedBurst 상태의 속도", "Velocidad con SpeedBurst", "Vitesse avec SpeedBurst", "Tempo mit SpeedBurst", "Velocidade com SpeedBurst", "Velocità con SpeedBurst" },
 		{ "Скорость с Flow + SpeedBurst", "Speed with Flow + SpeedBurst", "Flow + SpeedBurst 时的速度", "Flow + SpeedBurst 中の速度", "Flow + SpeedBurst 상태의 속도", "Velocidad con Flow + SpeedBurst", "Vitesse avec Flow + SpeedBurst", "Tempo mit Flow + SpeedBurst", "Velocidade com Flow + SpeedBurst", "Velocità con Flow + SpeedBurst" },
 		{ "Удержание M1 при ударе (сек)", "M1 hold time per shot (s)", "射门时按住 M1 的时间（s）", "シュート時の M1 保持 (秒)", "슛할 때 M1 유지 시간 (초)", "Duración de M1 al tirar (s)", "Durée de M1 au tir (s)", "M1-Haltedauer beim Schuss (s)", "Tempo de M1 no chute (s)", "Durata di M1 al tiro (s)" },
-		{ "Не включать Shift Lock при ударе", "Don't turn on Shift Lock when shooting", "射门时不开启 Shift Lock", "シュート時に Shift Lock をONにしない", "슛할 때 Shift Lock을 켜지 않기", "No activar Shift Lock al tirar", "Ne pas activer Shift Lock au tir", "Shift Lock beim Schuss nicht aktivieren", "Não ativar Shift Lock ao chutar", "Non attivare Shift Lock al tiro" },
+		{ "Снимать Shift Lock после авто-удара", "Release Shift Lock after auto shot", "自动射门后解除 Shift Lock", "オートシュート後に Shift Lock を解除", "자동 슛 후 Shift Lock 해제", "Quitar Shift Lock tras el tiro automático", "Retirer Shift Lock après le tir auto", "Shift Lock nach Auto-Schuss lösen", "Soltar Shift Lock após o chute automático", "Rilascia Shift Lock dopo il tiro automatico" },
 		{ "Выключен = не прыгать совсем", "Off = never jump", "关闭 = 完全不跳", "OFF = 一切ジャンプしない", "꺼짐 = 절대 점프하지 않음", "Desactivado = no saltar nunca", "Désactivé = ne jamais sauter", "Aus = gar nicht springen", "Desligado = nunca pular", "Disattivato = non saltare mai" },
 		{ "выкл", "off", "关", "OFF", "꺼짐", "desact.", "désactivé", "aus", "desl.", "disatt." },
 		{ "Общее", "General", "通用", "全般", "일반", "General", "Général", "Allgemein", "Geral", "Generale" },
@@ -4873,6 +4856,112 @@ do
 			h,
 			"Рывок не сработает, если в InstanceValue уже есть SlideTackleCooldown, Kick, SlideTackle, ChargingKick или Possession. Блокировка поворота действует с момента нажатия F (после проверок) и до конца тэкла."
 		)
+
+		---------------------------------------------------------
+		-- ANTI-FLASH: удаляет экранные окна, которых не было в игре изначально
+		---------------------------------------------------------
+		do
+			local AF = { Enabled = false, FullOnly = false }
+			local StarterGui = game:GetService("StarterGui")
+			local playerGui = LocalPlayer:WaitForChild("PlayerGui", 10)
+			local known = setmetatable({}, { __mode = "k" }) -- окна, которые уже были
+			-- имена своих окон: после респауна игра создаёт их заново, трогать их нельзя
+			local names = { TouchGui = true, Chat = true, BubbleChat = true, ProximityPrompts = true }
+			local graceUntil = 0
+
+			local function remember(gui)
+				known[gui] = true
+				if gui.Name ~= "ScreenGui" then -- стандартное имя может быть и у вспышки
+					names[gui.Name] = true
+				end
+			end
+
+			local function snapshot()
+				for _, g in ipairs(playerGui:GetChildren()) do
+					if g:IsA("ScreenGui") then
+						remember(g)
+					end
+				end
+			end
+
+			local function isOwn(gui)
+				return known[gui]
+					or names[gui.Name]
+					or string.sub(gui.Name, 1, 7) == "Yokatta"
+					or StarterGui:FindFirstChild(gui.Name) ~= nil and gui.Name ~= "ScreenGui"
+			end
+
+			local function coversScreen(gui)
+				local cam = workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize
+				if not vp then
+					return false
+				end
+				for _, o in ipairs(gui:GetDescendants()) do
+					if o:IsA("GuiObject") and o.Visible then
+						local s = o.AbsoluteSize
+						if s.X >= vp.X * 0.9 and s.Y >= vp.Y * 0.8 then
+							return true
+						end
+					end
+				end
+				return false
+			end
+
+			local function check(gui)
+				if not gui:IsA("ScreenGui") then
+					return
+				end
+				if not AF.Enabled or os.clock() < graceUntil then
+					remember(gui)
+					return
+				end
+				if isOwn(gui) then
+					return
+				end
+				if AF.FullOnly then
+					-- содержимое и размеры появляются не сразу: смотрим полсекунды
+					local t0 = os.clock()
+					repeat
+						task.wait()
+						if not gui.Parent or not AF.Enabled then
+							return
+						end
+					until coversScreen(gui) or os.clock() - t0 > 0.5
+					if not coversScreen(gui) then
+						return
+					end
+				else
+					gui.Enabled = false -- не видно уже в этом кадре
+					task.wait()
+				end
+				gui:Destroy()
+			end
+
+			if playerGui then
+				snapshot()
+				Life.track(playerGui.ChildAdded:Connect(check))
+				-- на респауне игра пересоздаёт свой интерфейс
+				Life.track(LocalPlayer.CharacterAdded:Connect(function()
+					graceUntil = os.clock() + 2
+				end))
+			end
+
+			UI.Section(h, "ANTI-FLASH")
+			UI.Toggle(h, "Anti-Flash", false, function(v)
+				if v and not AF.Enabled and playerGui then
+					snapshot() -- всё, что открыто сейчас, считаем своим
+				end
+				AF.Enabled = v
+			end)
+			UI.Toggle(h, "Удалять только окна на весь экран", AF.FullOnly, function(v)
+				AF.FullOnly = v
+			end)
+			UI.Note(
+				h,
+				"Удаляет новые окна на экране (ослепление). Окна, которые были открыты при включении, и интерфейс игры не трогает. Если пропадают нужные меню, включи «только окна на весь экран»."
+			)
+		end
 	end
 end
 
@@ -14307,7 +14396,7 @@ do
 			JumpAfterHitCooldown = 0.25,
 			JumpTapTime = 0.05,
 			BlockGameJump = true, -- авто-прыжок выключен: после удара не даём персонажу прыгнуть
-			KeepMouse = true, -- удар не должен включать Shift Lock
+			KeepMouse = false, -- снимать Shift Lock, если его включил сам удар
 			LateTolerance = 0.03,
 
 			-- Loft (взгляд вверх перед ударом)
@@ -15395,7 +15484,7 @@ do
 		slider(gClick, "Повтор по тому же мячу (сек)", 0.05, 3, "RepeatCooldown", 2)
 		slider(gClick, "Удержание M1 при ударе (сек)", 0, 0.2, "ClickHold", 3)
 		toggle(gClick, "Hold M1 только с ChargingKick", "RequireCharging")
-		toggle(gClick, "Не включать Shift Lock при ударе", "KeepMouse")
+		toggle(gClick, "Снимать Shift Lock после авто-удара", "KeepMouse")
 
 		------------------------------------------------------------
 		-- UI: ПРЫЖОК
